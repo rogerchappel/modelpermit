@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
 import { VERSION, checkPermit, describeModelPermit, formatPermitReport } from "./index.js";
 
 const args = process.argv.slice(2);
@@ -39,6 +40,8 @@ if (!command || command === "--help" || command === "-h" || command === "help") 
     usageError("policy JSON file must come before --json");
   } else if (file.startsWith("-")) {
     usageError(`unsupported option ${file}`);
+  } else if (outputCount === 1 && outputFile && resolve(outputFile) === resolve(file)) {
+    usageError("--output destination must differ from the policy file");
   } else if (jsonCount > 1) {
     usageError("--json may only be specified once");
   } else if (outputCount > 1) {

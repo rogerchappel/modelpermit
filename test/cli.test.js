@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
+import { readFile } from "node:fs/promises";
 import { describe, it } from "node:test";
 import { promisify } from "node:util";
 
@@ -124,6 +125,17 @@ describe("modelpermit CLI", () => {
       execFileAsync(process.execPath, ["src/cli.js", "check", "fixtures/strict.json", "--output"]),
       (error) => error.code === 2 && /--output requires a file path/.test(error.stderr),
     );
+  });
+
+  it("rejects output paths that resolve to the input policy", async () => {
+    for (const destination of ["fixtures/strict.json", "./fixtures/../fixtures/strict.json"]) {
+      const original = await readFile("fixtures/strict.json", "utf8");
+      await assert.rejects(
+        execFileAsync(process.execPath, ["src/cli.js", "check", "fixtures/strict.json", "--output", destination]),
+        (error) => error.code === 2 && /destination must differ/.test(error.stderr),
+      );
+      assert.equal(await readFile("fixtures/strict.json", "utf8"), original);
+    }
   });
 
   it("prints JSON for valid policy fixtures through the CLI", async () => {
