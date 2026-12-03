@@ -9,6 +9,7 @@
   },
   "files": [
     "src",
+    "src/cli.js",
     "scripts/package-smoke.mjs",
     "fixtures",
     "README.md",
