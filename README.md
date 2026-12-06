@@ -6,6 +6,10 @@ Model and provider permission policy checks for agent workflows.
 
 This repository is an early v0.1.0 implementation. It contains a small local-first policy checker plus project governance, product notes, and release hygiene files. Treat it as preview software until more policy shapes and workflow examples are covered.
 
+## Requirements
+
+Node.js 20 or newer is supported. CI runs the full release checks on Node.js 20, 22, 24, and 25.
+
 ## Install
 
 For local development:
