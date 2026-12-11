@@ -120,6 +120,27 @@ describe("modelpermit CLI", () => {
     }
   });
 
+  it("rejects repeated --output options without creating an output file", async () => {
+    const { mkdtemp, access, rm } = await import("node:fs/promises");
+    const { join } = await import("node:path");
+    const { tmpdir } = await import("node:os");
+    const directory = await mkdtemp(join(tmpdir(), "modelpermit-duplicate-output-"));
+    const destination = join(directory, "report.json");
+    try {
+      await assert.rejects(
+        execFileAsync(process.execPath, ["src/cli.js", "check", "fixtures/strict.json", "--output", destination, "--output", destination]),
+        (error) => {
+          assert.equal(error.code, 2);
+          assert.match(error.stderr, /--output may only be specified once/);
+          return true;
+        },
+      );
+      await assert.rejects(access(destination), { code: "ENOENT" });
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
   it("requires a destination for --output", async () => {
     await assert.rejects(
       execFileAsync(process.execPath, ["src/cli.js", "check", "fixtures/strict.json", "--output"]),
