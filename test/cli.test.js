@@ -120,6 +120,38 @@ describe("modelpermit CLI", () => {
     }
   });
 
+  it("rejects duplicate --json options", async () => {
+    await assert.rejects(
+      execFileAsync(process.execPath, ["src/cli.js", "check", "fixtures/strict.json", "--json", "--json"]),
+      (error) => {
+        assert.equal(error.code, 2);
+        assert.match(error.stderr, /--json may only be specified once/);
+        return true;
+      },
+    );
+  });
+
+  it("reports malformed JSON with a useful diagnostic", async () => {
+    const { mkdtemp, writeFile, rm } = await import("node:fs/promises");
+    const { join } = await import("node:path");
+    const { tmpdir } = await import("node:os");
+    const directory = await mkdtemp(join(tmpdir(), "modelpermit-malformed-json-"));
+    const policyFile = join(directory, "policy.json");
+    try {
+      await writeFile(policyFile, "{ invalid json", "utf8");
+      await assert.rejects(
+        execFileAsync(process.execPath, ["src/cli.js", "check", policyFile]),
+        (error) => {
+          assert.equal(error.code, 1);
+          assert.match(error.stderr, /modelpermit: .*JSON|modelpermit: .*position/i);
+          return true;
+        },
+      );
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
   it("rejects repeated --output options without creating an output file", async () => {
     const { mkdtemp, access, rm } = await import("node:fs/promises");
     const { join } = await import("node:path");
