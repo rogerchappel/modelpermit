@@ -4,6 +4,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const expectedFiles = [
   "src/cli.js",
@@ -21,7 +22,7 @@ const expectedFiles = [
   "CODE_OF_CONDUCT.md"
 ];
 
-const repositoryPath = new URL("../", import.meta.url).pathname;
+const repositoryPath = fileURLToPath(new URL("../", import.meta.url));
 const scratch = await mkdtemp(join(tmpdir(), "modelpermit-package-smoke-"));
 try {
   const output = execFileSync("npm", ["pack", "--json", "--pack-destination", scratch], {
