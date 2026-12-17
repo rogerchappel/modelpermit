@@ -14,12 +14,26 @@ describe("modelpermit CLI", () => {
     assert.match(describeModelPermit(), /validates local model-use policy drafts/);
   });
 
-  it("prints help text from the executable entrypoint", async () => {
-    const { stdout } = await execFileAsync(process.execPath, ["src/cli.js", "--help"]);
+  it("prints help text from the executable entrypoint without reading project files", async () => {
+    const { mkdtemp, rm } = await import("node:fs/promises");
+    const { join } = await import("node:path");
+    const { tmpdir } = await import("node:os");
+    const directory = await mkdtemp(join(tmpdir(), "modelpermit-help-"));
 
-    assert.match(stdout, /modelpermit 0\.1\.0/);
-    assert.match(stdout, /validates local model-use policy drafts/);
-    assert.match(stdout, /modelpermit check <file> \[--json\]/);
+    try {
+      const { stdout, stderr } = await execFileAsync(process.execPath, [
+        new URL("../src/cli.js", import.meta.url).pathname,
+        "--help",
+      ], { cwd: directory });
+
+      assert.equal(stderr, "");
+      assert.match(stdout, /modelpermit 0\.1\.0/);
+      assert.match(stdout, /validates local model-use policy drafts/);
+      assert.match(stdout, /Usage:/);
+      assert.match(stdout, /modelpermit check <file> \[--json\] \[--output <file>\]/);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
   });
 
   it("returns a non-zero code for unknown arguments", async () => {
