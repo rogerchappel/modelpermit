@@ -18,7 +18,8 @@ export function checkPermit(policy) {
   const errors = [];
   const warnings = [];
 
-  if (!policy || typeof policy !== "object" || Array.isArray(policy)) {
+  if (!policy || typeof policy !== "object" || Array.isArray(policy) ||
+      (Object.getPrototypeOf(policy) !== Object.prototype && Object.getPrototypeOf(policy) !== null)) {
     return { valid: false, errors: ["policy must be a JSON object"], warnings };
   }
 
