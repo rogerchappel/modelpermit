@@ -47,6 +47,16 @@ describe("modelpermit CLI", () => {
     );
   });
 
+  it("rejects non-plain policy objects while accepting JSON-shaped objects", () => {
+    for (const policy of [new Date(), Object.create({ allowedModels: ["gpt-5-mini"] })]) {
+      const result = checkPermit(policy);
+      assert.equal(result.valid, false);
+      assert.deepEqual(result.errors, ["policy must be a JSON object"]);
+    }
+
+    assert.equal(checkPermit(Object.assign(Object.create(null), { allowedModels: ["gpt-5-mini"] })).valid, true);
+  });
+
   it("validates strict policy objects without warnings", () => {
     const result = checkPermit({
       allowedModels: ["gpt-5-mini"],
