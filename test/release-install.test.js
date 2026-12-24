@@ -20,11 +20,12 @@ function fixture({ lockfile = true, install = "npm ci", release } = {}) {
   if (lockfile) writeFileSync(join(root, "package-lock.json"), "{}\n");
 
   for (const name of ["ci.yml", "release-dry-run.yml", "release.yml"]) {
+    const source = name === "release.yml"
+      ? release ?? releaseContract(install)
+      : `steps:\n  - name: Install dependencies\n    run: ${install}\n`;
     writeFileSync(
       join(root, ".github/workflows", name),
-      name === "release.yml"
-        ? release ?? releaseContract(install)
-        : `steps:\n  - name: Install dependencies\n    run: ${install}\n`,
+      name === "ci.yml" ? `${source}  - run: npm run release:check\n` : source,
     );
   }
   return root;
@@ -33,6 +34,19 @@ function fixture({ lockfile = true, install = "npm ci", release } = {}) {
 describe("release install readiness", () => {
   it("accepts a lockfile with npm ci in every release workflow", () => {
     assert.deepEqual(checkReleaseInstall(fixture()), []);
+  });
+
+  it("requires CI to execute the release readiness contract", () => {
+    const root = fixture();
+    const workflowPath = join(root, ".github/workflows/ci.yml");
+    const source = readFileSync(workflowPath, "utf8");
+    writeFileSync(workflowPath, `${source}  - run: npm run release:check\n`);
+    assert.deepEqual(checkReleaseInstall(root), []);
+
+    writeFileSync(workflowPath, source.replace("npm run release:check", "npm test"));
+    assert.deepEqual(checkReleaseInstall(root), [
+      ".github/workflows/ci.yml must run npm run release:readiness or npm run release:check",
+    ]);
   });
 
   it("reports a missing lockfile", () => {
@@ -60,7 +74,9 @@ describe("release install readiness", () => {
       const workflowPath = join(root, ".github/workflows", name);
       const source = name === "release.yml"
         ? releaseContract().replace("  - run: npm ci\n", "")
-        : "steps:\n  - run: echo 'dependencies omitted'\n";
+        : name === "ci.yml"
+          ? "steps:\n  - run: echo 'dependencies omitted'\n  - run: npm run release:check\n"
+          : "steps:\n  - run: echo 'dependencies omitted'\n";
       writeFileSync(workflowPath, source);
 
       const errors = checkReleaseInstall(root);
