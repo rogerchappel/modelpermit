@@ -27,6 +27,14 @@ export function checkReleaseInstall(root = process.cwd()) {
     }
   }
 
+  const ciPath = `${root}/.github/workflows/ci.yml`;
+  if (existsSync(ciPath)) {
+    const ci = readFileSync(ciPath, "utf8");
+    if (!/run:\s*npm run release:(?:readiness|check)(?:\s|$)/m.test(ci)) {
+      errors.push(".github/workflows/ci.yml must run npm run release:readiness or npm run release:check");
+    }
+  }
+
   const releasePath = `${root}/.github/workflows/release.yml`;
   if (existsSync(releasePath)) {
     const release = readFileSync(releasePath, "utf8");
