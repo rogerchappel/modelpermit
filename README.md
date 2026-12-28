@@ -8,7 +8,7 @@ This repository is an early v0.1.0 implementation. It contains a small local-fir
 
 ## Requirements
 
-Node.js 20 or newer is supported. CI runs the full release checks on Node.js 20, 22, 24, and 25.
+Node.js 20 or newer is the declared runtime range. CI currently exercises the full release checks on Node.js 20, 22, 24, 25, and 26; this matrix is compatibility evidence for those versions, not a claim that every future Node.js major has been tested.
 
 ## Install
 
