@@ -6,7 +6,16 @@ import { describe, it } from "node:test";
 
 import { checkReleaseInstall } from "../scripts/check-release-install.mjs";
 
-const releaseContract = (install = "npm ci") => `steps:
+const releaseContract = (install = "npm ci") => `on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write
+  id-token: write
+
+steps:
   - run: ${install}
   - id: pack
     run: echo "tarball=$(npm pack --silent)" >> "$GITHUB_OUTPUT"
@@ -89,7 +98,16 @@ describe("release install readiness", () => {
     const validRelease = releaseContract();
     assert.deepEqual(checkReleaseInstall(fixture({ release: validRelease })), []);
 
-    const equivalentFormatting = `steps:
+    const equivalentFormatting = `on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write
+  id-token: write
+
+steps:
   - name: Install dependencies
     run: npm ci
   - name: Pack
