@@ -28,11 +28,8 @@ export function checkReleaseInstall(root = process.cwd()) {
   }
 
   const ciPath = `${root}/.github/workflows/ci.yml`;
-  if (existsSync(ciPath)) {
-    const ci = readFileSync(ciPath, "utf8");
-    if (!/run:\s*npm run release:(?:readiness|check)(?:\s|$)/m.test(ci)) {
-      errors.push(".github/workflows/ci.yml must run npm run release:readiness or npm run release:check");
-    }
+  if (existsSync(ciPath) && !/run:\s*npm run release:(?:readiness|check)(?:\s|$)/m.test(readFileSync(ciPath, "utf8"))) {
+    errors.push(".github/workflows/ci.yml must run npm run release:readiness or npm run release:check");
   }
 
   const releasePath = `${root}/.github/workflows/release.yml`;
@@ -47,6 +44,12 @@ export function checkReleaseInstall(root = process.cwd()) {
     }
     if (!release.match(new RegExp(`gh release create[^\\n]+\\$\\{\\{ steps\\.pack\\.outputs\\.tarball \\}\\}`))) {
       errors.push(".github/workflows/release.yml must use the pack output as the release attachment");
+    }
+    if (!/^on:\s*\n(?:[^\n]*\n)*?  push:\s*\n    tags:\s*\n      - ['"]?v\*\.\*\.\*['"]?\s*$/m.test(release)) {
+      errors.push(".github/workflows/release.yml must publish only on version tag pushes");
+    }
+    if (!/^permissions:\s*\n  contents:\s*write\s*\n  id-token:\s*write\s*$/m.test(release)) {
+      errors.push(".github/workflows/release.yml must grant only contents: write and id-token: write");
     }
   }
 
