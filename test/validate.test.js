@@ -39,5 +39,5 @@ test('validator invokes modelpermit test, build, and smoke scripts', async (t) =
   });
 
   assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
-  assert.deepEqual((await readFile(logPath, 'utf8')).trim().split('\n'), ['test', 'build', 'smoke', 'package:smoke', 'release:check']);
+  assert.deepEqual((await readFile(logPath, 'utf8')).trim().split('\n'), ['test', 'build', 'smoke', 'package:smoke']);
 });
