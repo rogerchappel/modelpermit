@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   release-readiness:
@@ -33,4 +34,26 @@ jobs:
         run: npm ci
 
       - name: Run release checks
+        id: release-check
+        continue-on-error: true
         run: npm run release:check
+
+      - name: Record release-check result
+        if: always()
+        env:
+          CHECK_OUTCOME: ${{ steps.release-check.outcome }}
+          NODE_VERSION: ${{ matrix.node-version }}
+        run: printf 'node=%s\nrelease_check=%s\n' "$NODE_VERSION" "$CHECK_OUTCOME" > release-check-results.txt
+
+      - name: Upload release-check results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-check-node-${{ matrix.node-version }}
+          path: release-check-results.txt
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Fail if release checks failed
+        if: steps.release-check.outcome == 'failure'
+        run: exit 1
